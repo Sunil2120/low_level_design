@@ -1,0 +1,103 @@
+import java.util.*;
+
+// =========== Component Interface ============
+interface Pizza {
+    String getDescription();
+    double getCost();
+}
+
+// ============= Concrete Components: Base pizza ==============
+
+class PlainPizza implements Pizza{
+
+    @Override
+    public String getDescription(){
+        return "Plain Pizza";
+    }
+
+    @Override
+    public double getCost(){
+        return 150.00;
+    }
+}
+
+
+class MargheritaPizza implements Pizza{
+
+    @Override
+    public String getDescription(){
+        return "Margherita Pizza";
+    }
+
+    @Override
+    public double getCost(){
+        return 200.00;
+    }
+}
+
+// ======================== Abstract Decorator ===========================
+// ====== Implements Pizza and holds a reference to a Pizza object =======
+
+abstract class PizzaDecorator implements Pizza{
+    protected Pizza pizza;
+
+    public PizzaDecorator(Pizza pizza){
+        this.pizza = pizza;
+    }
+}
+
+// ============ Concrete Decorator: Adds Extra Cheese ================
+
+class ExtraCheese extends PizzaDecorator{
+
+    public ExtraCheese(Pizza pizza){
+        super(pizza);
+    }
+
+    @Override
+    public String getDescription(){//should add new behavior
+        return pizza.getDescription() + ", Extra Cheese";
+    }
+
+    @Override
+    public double getCost(){
+        return pizza.getCost() + 50;
+    }
+}
+
+class Olives extends PizzaDecorator{
+
+    public Olives(Pizza pizza){
+        super(pizza);
+    }
+
+    @Override
+    public String getDescription(){//should add new behavior
+        return pizza.getDescription() + ", with olives";
+    }
+
+    @Override
+    public double getCost(){
+        return pizza.getCost() + 60;
+    }
+}
+
+
+
+
+
+class Main {
+    public static void main(String[] args){
+            // Pizza pizza = new ThinChrust(new ExtraCheese(new PlainPizza()));
+            // pizza.getDescription();
+            // pizza.getPrice();
+
+        Pizza pizza = new ExtraCheese(new Olives(new MargheritaPizza()));
+        System.out.println(pizza.getDescription() + " Cost : " + pizza.getCost());
+
+        Pizza pizza2 = new ExtraCheese(new PlainPizza());
+        System.out.println(pizza2.getDescription() + " Cost : " + pizza2.getCost());
+
+
+    }
+}
