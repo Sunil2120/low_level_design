@@ -2,7 +2,7 @@ import java.util.*;
 
 /*
 1) Can't do multiple undo/redo operations
-2) ResumeEditor methods are exposed to the outside world(public)
+2) ResumeEditor attributes are exposed to the outside world(public)
 3) voilates encapsulation
 4) no Caretaker, undo/redo is done in Client code
 */

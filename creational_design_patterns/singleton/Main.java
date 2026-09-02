@@ -2,7 +2,7 @@
 //thread safe
 class EagerSingleton {
 
-    private static EagerSingleton instance = new EagerSingleton();
+    private static final EagerSingleton instance = new EagerSingleton();
     private EagerSingleton() {
         //prevents creating objects outside the class
     }
