@@ -1,0 +1,135 @@
+Parking lot System
+
+Step 1: Clarify Requirements
+
+    Functional Requirements
+        Entry Flow
+        1. Vehicle arrives at gate
+        2. Assign slot based on Vehicle type
+        3. Generate Ticket
+        4. Mark slot as occupied
+        5. Return entry response
+
+        Exit Flow
+        1. Present Ticket
+        2. Calculate fee using pricing rules(flat vs hourly)
+        3. Process Payment
+        4. Release slot
+        5. Return exit response with receipt
+
+        Admin Flow
+        1. Add/Delete/Edit floor and slots
+        2. Define/Update pricing rules
+        3. View parking lot status
+
+    Non-Functional Requirements
+        Scalability
+        Availability
+        Consistency
+        Extensibility
+        Security
+        Latency
+
+    Edge Cases to Consider
+        1. Payment failure at exit
+        2. Lost Ticket
+        3. System Clock mismatch
+        4. Slot marked occupied wrongly
+
+
+Step 2: Identify Core Entities
+
+    Vehicle(id, licensePlate, vehicleType)
+    ParkingSlot(id, slotType, isOccupied, floorNumber)
+    Floor(id, floorNumber, slots)
+    Ticket(id, vehicleId, slotId, entryTime, isActive)
+    PricingRule(id, vehicleType, ratePerHour, flatRate)
+    Payment(ticketId, amount, gateway, status)
+    Receipt(id, ticketId, exitTime, totalFee, paymentStatus)
+    EntryResult(success, data, message)
+    ExitResult(success, data, message)
+
+Step 3: Visual Interaction Flows
+
+    Entry Flow
+    1. Vehicle arrives
+    2. Slot allocated
+    3. Ticket generated
+    4. Slot marked as occupied
+
+    Exit Flow
+    1. Ticket scanned
+    2. Fee calculated
+    3. Payment processed(with retries)
+    4. Receipt generated
+    5. Slot released
+    6. Ticket deactivated
+
+    Admin Flow
+    1. Add floor
+    2. Add slot
+    3. Update pricing rule
+
+Step 4: Define Class Structures and Relationships
+
+    Architecture Layers: Client Layer -> Controller Layer -> Service Layer -> Repository Layer -> Domain Layer
+
+    Controllers
+        1. EntryController
+            enterVehicle()
+        2. ExitController
+            exitVehicle()
+        3. AdminController
+            addFloor(), addSlot(), updatePricing()
+
+    Services
+        1. TicketService: Generates and retrieves tickets
+        2. SlotService: Allocates and releases slots.
+        3. PricingService: Calculates fees based on parking duration and vehicle type.
+        4. PaymentService: Processes payments for parking tickets.
+        5. ReceiptService: Generates receipts after payment.
+        6. AdminService: Handles admin tasks like adding floors, adding slots, updating pricing, and slot management.
+
+    Repositories : Abstract data access from the core entities.
+        1. TicketRepository
+        2. SlotRepository
+        3. FloorRepository
+        4. PricingRuleRepository
+        5. PaymentRepository
+
+Step 5: Implement Core Use Cases
+
+    EntryUseCase:
+        enterVehicle() -> SlotService.allocateSlot() -> TicketService.generateTicket() -> TicketRepository.save() -> Return EntryResult
+
+    ExitUseCase:
+        exitVehicle() -> Get Ticket -> Calculate Fee -> Process Payment(with retries) -> Release Slot -> Generate Receipt -> Return ExitResult
+
+    AdminUseCase:
+        addFloor(), addSlot(), updatePricing()
+
+Step 6: Apply OOP Principles and Desing Patterns
+
+    Design Patterns Used:
+        1. Adapter Pattern: Abstraction of payment gateways
+        2. Repository Pattern: Isolation of database operations
+        3. Service Layer Pattern: Centralization of business logic
+
+    OOP and SOLID principles applied:
+        SRP, ISP, DIP(services depend on interfaces not on implementations), OCP,
+        Encapsulation(domain objects encapsulate their data and behavior, can be accessed only through getters and setters)
+
+Step 7: Handling Edge Cases
+
+    Edge Case	Strategy
+    Lost ticket	: Provide admin override functionality to manually validate and process the exit.
+    Payment failure	: Implement retry logic through the PaymentGatewayAdapter to handle payment failures (e.g., due to network issues).
+    Mismatched vehicle type	: Ensure validation of vehicle type during entry and exit, allowing the system to reject incompatible vehicle-slot assignments.
+    Clock issues : Use a centralized time service to ensure consistent timestamps across all services and avoid issues like clock skew.
+    Slot state mismatch: Implement a reconciliation service to periodically check and correct discrepancies between the system’s slot states and the database.
+
+Step 8: Package Structure and Class Diagram
+
+Association: I work with you
+Aggregation: I have you, but you are not mine
+Composition: you are mine and only mine
