@@ -1,0 +1,107 @@
+Pub Sub System
+
+Step 1: Clarify Requirements
+
+1. The system should support multiple topics where messages can be published.
+2. Publisher should be able to publish a message to a particular topic.
+3. Subscribers should be able to subsribe to any number of topics.
+4. Whenever a message is published to a topic, all subscribers subscribed to that topic should receive the message.
+5. The system should support topic management.
+6. The system should maintain notification channels (build scalable system).
+
+
+Edge cases
+1. Subscriber goes offline during message delivery or the user is offline?
+2. How many types of notifications?
+3. What happens when someone comes online after long time?
+
+Step 2: Identify core entities
+
+1. Topic (core Entity)
+    id: String [PK]
+    name: String
+    isActive: boolean
+    createdAt: long
+
+2. Subscriber
+    id: String [PK]
+    email: String
+    realtimeConnectionId: String (nullable)
+    isOnline: boolean
+    createdAt: long
+    lastHeartBeat: long
+
+3. Subscription
+    id: String [PK]
+    topicId: String [FK]
+    subscriberId: String [FK]
+    isActive: boolean
+    createdAt: long
+
+4. Message
+    id: String [PK]
+    topicId: String [FK to Topic]
+    timestamp: long
+    content: String
+
+5. MessageDelivery
+    id: String [PK]
+    messageId: String [FK to message]
+    subsriberId: String [FK to Subscriber]
+    status: DeliveryStatus(enum)
+    channel: DeliveryChannel (enum: EMAIL, REALTIME)
+    createdAt: long
+    acknowledgedAt: long [nullable]
+
+6. DeliveryChannel (enum)
+    EMAIL, REALTIME
+
+7. DeliveryStatus (enum)
+    PENDING, DELIVERED, acknowledgedAt
+
+Step 3: Interaction Flows
+
+1. Topic management
+    create topic
+    List all topics
+    Deactivate topic
+
+2. Subscriber Management:
+    Register Subscriber
+    Go online
+    Go offline
+
+3. Subscription Management
+    Subscribe to topic
+    Unsubscribe from topic
+
+4. Message Publishing
+    Publish Message
+    Acknowledge Message
+
+
+Step 4: Define Classes and Relationships
+
+Step 5: Implement core usecases
+
+Step 6: OOps and Design Patterns
+
+OOps:
+SRP
+Open/Closed
+Encapsulation
+Polymorphism: different subscriber types can be handled uniformly through observer interface
+Dependency Inversion
+
+Desing Patterns:
+Repository Pattern
+Service Layer Pattern
+Observer Pattern
+RestFul API Design
+Controller Separation Pattern
+
+Step 7: Handling Edge cases
+Step 8: Class Diagrams
+
+
+
