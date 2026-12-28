@@ -1,0 +1,161 @@
+Logging Framework
+
+Step 1: Clarify Requirements
+
+Functional Requirements
+a) Log levels with priority
+   DEBUG, ERROR, FATAL, INFO, WARNING
+   each level has priority assigned
+   log messages with priority >= configured level
+    ex: logger.info(""), logger.debug(""), logger.error("")
+
+b) Log Message Structure:
+   Log message should contain timestamp, level, message text, optional source
+   depends on log formatter
+
+c) Multiple Output Destinations:
+   Console, File, Database
+   same log message can go to multiple destinations simultaneously.
+
+d) Log Configuration
+   set logging level for entire application
+   Choose which output destinations to use
+   Configure formatting rules
+
+Non-Functional Requirements
+a) Thread Safety:
+    Thread safe operations for all logging components
+    Mutliple threads can log simultaneously without loss or data corruption
+
+b) Extensibility:
+    Easy to add new destinations
+    Easy to add new log levels
+    Easy to add custom formatting
+    Easy to add new message filters
+
+c) Message Formatting:
+    Different format for different destinations
+    Customize how log messages appear in output
+    Control timestamp, log level display and message layout
+
+Thread Safety, Extensibility, Performance, Configurability, Memory Efficiency.
+
+Edge Cases
+Multiple Threads logging simultaneously
+Invalid Log levels or Configuration
+File system full during file logging
+Database connection failure
+
+Step 2: Identify Core Entities
+
+1. LogLevel : enum: DEBUG, ERROR, FATAL, INFO, WARNING, priority, isGreaterorEqual(LogLevel other)
+2. LogMessage: timestamp, level, message, source
+3. LogConfiguration: rootLevel
+
+
+Step 3: Visualize Interaction Flow
+
+Basic Logging Flow
+1. Application writes the log message
+2. Logger processes message
+3. if message passes the level check, send to output destinations
+4. Each destination writes the message
+
+Configuation Flow(Real time)
+1. Application sets LogConfiguration
+2. Logger updates its settings
+3. All future logs should follow updated settings
+
+Multi-threaded Flow
+1. Multiple threads create log messages simultaneously
+2. Thread-safe logger processes each request
+3. Each Destination handles concurrent writes.
+
+Formatting Flow
+1. LogMessage reaches destination
+2. Destination formats message
+3. Formatted message is written to output.
+
+
+Step 4: Define Class Structure and Relationships
+
+Core Interfaces
+1. Logger
+    void debug(String message)
+    void info(String message)
+    void warn(String message)
+    void error(String message)
+    void fatal(String message)
+    void setLogLevel(LogLevel logLevel)
+    void addAppenders(LogAppender appender)
+    void addFilter(LogFilter logFilter)
+    void removeFilter(LogFilter logFilter)
+    getAppenders()
+    getFilters()
+
+2. LogAppender
+    void append(LogMessage logMessage)
+    void setLevel(LogLevel logLevel)
+    LogLevel getLevel()
+    boolean isEnabled(LogLevel logLevel)
+    void setFormatter(LogFormatter formatter)
+    LogFromatter getFormatter()
+
+3. LogFilter
+    boolean shouldLog(LogMessage logMessage)
+    void setLevel(LogLevel level)
+    getLevel()
+
+4. LogFormatter
+    String format(LogMessage logMessage)
+    void setPattern(String pattern)
+    String getPattern()
+    void setDateFormat(String dateFormat)
+
+5. LogConfiguration
+   void setRootLevel(LogLevel level)
+   LogLevel getRootLevel()
+
+Implemenation Classes
+
+1. ConsoleAppender
+2. FileAppender
+3. SimpleFormatter
+4. DetailedFormatter
+5. LevelFilter
+6. SourceFilter
+
+CoreClasses
+LogLevel, LogMessage
+
+Step 5: Impelent Core Use Cases and Methods
+
+Step 6: Oops and Design Patterns
+
+OOPS : SOLID
+Design Patterns: 
+Builder(logMessageBuilder)
+Strategy Pattern(Appenders, MessageFormatters)
+Chain of Responsibility Pattern: filter chain processing
+
+Step 7 : Handling Edge Cases
+
+Multiple Threads logging simultaneously : syncronized keyword
+Invalid Log levels or Configuration : LogFilters
+File system full during file logging : try-catch block, fallback to other appenders
+Database connection failure: try-catch block, retry logic, connection pooling, fallback to other appenders
+
+
+Step 8: Package Structure and Class Diagram
+
+Association : I am using you.
+Aggregation: I have you, you can exist without me.
+Composition: I have you, you are only mine.
+
+
+
+
+
+
+
+

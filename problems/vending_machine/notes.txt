@@ -1,0 +1,150 @@
+Vending Machine System
+
+
+Step 1: Requirements
+
+1. The system should support multiple products with different prices and quantities.
+2. The system should accept notes of different denominations (1, 5, 10, 20, 50, 100).
+3. The system should dispense selected products and return change if necessary.
+4. The system should track available products and quantities (inventory management).
+5. The system should handle multiple transactions concurrently and ensure data consistency.
+6. The system should provide admin interface for restocking products and collecting money.
+7. The system should handle exceptional scenarios (insufficient funds, out-of-stock products).
+8. The system should ensure operations are only allowed in appropriate states
+9. The system should manage the following operational states:
+    IDLE, PROCESSING, DISPENSING, OUT_OF_SOURCE
+
+
+Edge cases
+1. Concurrent access to same product
+2. insufficient change in module.
+3. Power failure?
+4. Product out of stock during transaction.
+5. Payment failure scenarios.
+
+Step 2: Core entities
+
+Vending Machine:
+id: int[PK]
+location: String
+currentState: VendingMachineState
+isOperational: boolean
+
+Product
+id: int[PK]
+name: String
+price: Double
+category: ProductCategory
+
+
+Inventory
+productId: int[FK]
+vendingMachineId: int[FK]
+quantity: int
+minThresold: int (for restocking alerts)
+
+
+CashBox
+id: int[PK]
+vendingMachineId: int[FK]
+quantity: int
+denominations: Map<Denomination, Integer> [denominations -> count]
+totalAmount: Double
+
+Denomination (Enum)
+ONE_DOLLAR, FIVE_DOLLAR, TEN_DOLLAR, TWENTY_DOLLAR, FIFTY_DOLLAR, HUNDRED_DOLLAR
+
+Transaction
+id: int[PK]
+vendingMachineId: int[FK]
+products: List<int> -> int[FK]
+amountInserted: Double
+amountRequired: Double
+changeReturned: Double
+status: TransactionStatus
+timestamp: long
+
+
+TransactionStatus(enum)
+PENDING, COMPLETED, FAILED, CANCELLED
+
+ProductCategory(enum)
+BEVERAGE, SNACK, CANDY, CHIPS, COOKIES, OTHER
+
+Recovery (Power failure scenarios)
+id: int[PK]
+vendingMachineId: int[FK]
+transactionId: int[FK]
+state: VendingMachineState
+status: RecoveryStatus
+createdAt: long
+completedAt: long(nullable)
+
+
+RecoveryStatus (enum)
+PENDING, COMPLETED
+
+Step 3: Visual Interaction Flow
+
+1. Product Listing & Inventory Flow:
+    GET /api/products -> System fetches all products -> System checks inventory levels ->
+    System returns products list with availablity status (in stock/out of stock) -> Frontend displays products with stock info
+
+2. Payment Processing Flow:
+    POST /api/payment -> User selects products -> System calculates total amount ->
+    System validates inventory -> System processes payment -> System updates inventory -> System return success with transaction details
+
+    Key Operations: Inventory check -> Payment Validation -> Stock update -> Transaction logging
+
+3. Payment Cancel/Failure Flow:
+    POST /api/payment/cancel or payment fails -> System rolls back invenotry changes -> System returns inserted money ->
+    System logs failure reason -> System resets transaction state -> System returns to IDLE state
+
+4. Admin Stocking Flow:
+    POST /api/admin/stock (Admin Only) -> System validates admin credentials -> System updates product quantities
+    -> System resets out-of-stock alerts -> System logs restocking activity -> System returns updated inventory status
+
+    Admin operations: Add products, update quantities, view sale reports, collect Cash
+
+5. Power Failure Recovery Flow:
+    System startup -> RecoveryController.checkAndRecover() -> RecoveryService.performRecovery() ->
+    System checks pending recoverires -> System executes recovery based on interrupted state -> System returns to IDLE state
+
+    Recovery Scneario: PROCESSING_PAYMENT = refund money, DISPENSING = complete dispensing + change
+
+Step 4: Define class structures and relationships
+
+Controllers: VendingMachineController, PaymentController, InventoryController, RecoveryController
+Services: VendingMachineService, PaymentService, InventoryService, RecoveryService
+Repositories: VendingMachineRepository, PaymentRepository, InventoryRepository, RecoveryRepository
+States: VendingMachineState, IdleState, ProcessingState, DispensingState
+        processPayment(), cancelPayment()
+
+
+Step 5: Implement core usecases and methods
+
+Step 6: Oops and Design Patterns
+
+Design Patterns
+State Pattern, Reposiotry Pattern, Service Pattern, Controller Separation Pattern
+
+OOPS: SOLID,Encapsulation.
+
+
+Step 7: Handling Edge cases
+
+Concurrent Access: State Pattern ensures thread safety and proper transaction queueing.
+Change Calculation: Greedy algorithms to calculate optimal change combination.
+Inventory Management: Real-time inventory updates with threshold-based restocking alerts
+Transaction Recovery: Transaction logging for recovery after system failures
+Error Handling: Error handling with user-friendly messages.
+
+
+Step 8: Class Diagrams
+
+Step 9: Future Enhancements
+1. Multiple Vending Machines.
+2. Advanced Payment Methods: third-party integration.
+3. Enhanced Inventory Management.
+4. Advanced Analytics.
+

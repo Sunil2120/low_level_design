@@ -1,0 +1,106 @@
+Traffic Signal System
+
+Step 1: Clarify Requirments
+
+Functional Requirments
+1. Intersection with four traffic lights
+2. System should manage automatic cycling through phases (N -> E -> S -> W).
+3. Emergency requests by pausing automatic cycle.
+4. During Emergency all signals should be RED, except the one where vehicle is heading.
+5. System should track vehicle count at each approach
+6. The system should have configurable signal durations for each direction
+7. The system should support dynamic adjustment of signal durations.
+
+Non-Functional Requirments
+1. The system should have proper state transitions.
+2. System should be scalable for multiple intersections.
+3. Memory efficient.
+
+
+Edge Cases
+1. Emergency request during signal change.
+2. invalid state tranisitons. (Green -> Yellow -> Red).
+3. Cycle pause/resume during emergency.
+
+Step 2: Identify core entities
+
+1. Intersection(id, name, trafficeLights: map<Direction, TrafficLight>, isEmergencyMode: bool, emergencyDirection: Direction, isCyclePaused:bool)
+2. Direction: enum(NORTH, EAST, WEST, SOUTH)
+3. IntersectionCycle: (id, currentPhase: Direction, isPaused: bool, isPausedAt: Direction, startTime)
+4. TrafficLight: (id, direction: Direction, currentState: TrafficState)
+5. EmergencyRequest: (id, intersectionId, direction:Direction, duration:int, isActive:bool)
+6. SignalTiming: (intersectionId, direction:Direction, greenDuration:int, yellowDuration=3, isDynamic)
+7. TrafficLightState
+8. RedState, GreenState, YelloState, OffState: concrete implementations of TrafficLightState interface
+
+
+Step 3: Visualize Interaction flow
+
+Intersection Management flow
+a) createIntersection
+b) Intersection status flow: request all signal status
+
+Automatic Cyclic Management flow
+a) Normal Cycle flow
+    Cycle through phases : N -> E -> S -> W
+    each phase: Green(configured duration) -> Yellow -> Red -> nextPhase
+    State Pattern ensures valid transitions : Red -> Green -> Yellow -> Red
+
+b) Cycle Pause/Resume flow
+    Pause Cycle -> Remember current phase -> pause the auto cycle
+    Resume Cycle -> resume from last phase 
+
+Signal Timing Management flow
+a) Timing configuration flow
+    set signal timing -> update signal timing -> next cycle should flow the updated settings
+b) Dynamic Timing Adjustment flow
+    based on the traffic condition
+
+Emergency Management flow
+a) Emergency Request flow
+    emergency request -> pause cyle -> turn all RED -> emergency direction GREEN -> wait duration -> resume cycle from pause
+b) Emergency End flow
+    end emergency -> all signals to RED -> resume cycle from paused phase.
+
+Vehicle counting flow
+a) count vehicle flow
+b) query vehicle count
+
+State transiton flow
+a) valid state transition : green -> yellow -> Red, Red -> Green -> Yellow -> Red
+b) invalid state transition: through InvalidStateTransitonException
+
+
+Step 4: Define Classes and Relationships
+
+Client -> Controller -> Services -> Repositories
+
+controllers: IntersectionController, EmergencyController, SignalTimingController, TrafficController
+
+services: one to one mapping with controllers
+repositories: one to one mapping with the services
+state transition classes
+
+Step 5: implement core use cases and methods
+
+Step 6: Applying Oops and Design Patterns
+
+OOPs:
+SRP, O/C, Encapsulation, Dependency Inversion Principle(services relay on repository interfaces not on their impl)
+Design Patterns:
+State Pattern(for state transition), Repo Layer Patter, Service Layer Pattern
+
+
+Step 7 : Edge cases
+
+1. Emergency request during signal change : pause cycle, green vehicle direction, resume cycle.
+2. invalid state tranisitons. (Green -> Yellow -> Red): throws exception for invalid state transition
+3. Cycle pause/resume during emergency: handled.
+
+Step 8: Package Structures and Class Diagram
+
+
+
+
+
+
