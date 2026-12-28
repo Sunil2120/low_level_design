@@ -1,0 +1,145 @@
+Task Management System
+
+Step 1: Requirements
+
+1. The system should allow users to create, update, and delete tasks with title, description, due date, priority and status.
+2. The system should support composite tasks where a task can contain multiple subtasks (recurssive structure).
+3. Users should be able to assign tasks to other users and update task details.
+4. The system should implement a state machine for task workflow with state-specific behavior. (State Pattern)
+5. Users should be able to view tasks assigned to them, tasks they have created and check delayed tasks.
+6. The system should support searching and filtering tasks with flexible sorting strategies (Strategy Pattern).
+7. The system should automatically log all task changes and notify observers of status updates (Observer Pattern).
+8. Users should be able to categorize tasks using tags and add comments for collaboration.
+9. The system should handle concurrent access to tasks and ensure data consistency.
+10. Users should be able to view task distribution by priority, status and tags.
+
+
+Edge cases
+1. Task deletion with subtasks.
+2. Concurrent task updates.
+3. Task priority conflicts.
+4. State transition rules.
+
+
+Step 2: Identify core entities
+
+1. Task
+    id: int[PK]
+    title: String
+    descritpion: String
+    dueDate: LocalDateTime
+    priority: Priority(enum)
+    status: TaskStatus(enum)
+    assignedId: int [FK to User]
+    creatorId: int [FK to User]
+    parentTaskId: int [FK to Task] for subtask
+    tags: List<String>
+    createdAt: LocalDateTime
+    updatedAt: LocalDateTime
+
+2. User
+    id: int[PK]
+    name: String
+    email: String
+    role: UserRole (Enum: USER, ADMIN)
+
+3. TaskStatus (enum)
+    TODO, IN_PROGRESS, COMPLETED, REVIEW, CANCELLED
+
+4. Priority (enum)
+    LOW, MEDIUM, HIGH
+
+5. Comment
+    id: int [PK]
+    taskId : int[FK to Task]
+    userId : int[FK to User]
+    content: String
+    createdAt: LocalDateTime
+
+6. TaskChangeLog
+    id: int [PK]
+    taskId: int [FK to Task]
+    userId: int [FK to User]
+    changeType: ChangeType(enum)
+    oldValue: String
+    newValue: String
+    timestamp: LocalDateTime
+
+7. ChangeType (enum)
+    CREATED, UPDATED, STATUS_CHANGED, ASSIGNED
+
+8. TaskSearchCriteria
+    assignedId: int
+    creatorId: int
+    tags: List<String>
+    priority: Priority
+    status: TaskStatus
+    dueDataRange: DateRange
+    hasSubTask: boolean
+
+
+9. TaskSubscription
+    id: int[PK]
+    userId: int [FK to User]
+    taskId: int [FK to Task]
+    isActive: boolean
+
+10. DateRange
+    startDate: LocalDateTime
+    endDate: LocalDateTime
+
+
+Step 3: Visualize Interaction Flows
+
+1. Task Creation Flow:
+    POST /api/tasks -> TaskController.createTask() -> TaskService.createTask() -> Validate user permissions -> Create task ->
+    if Parent task exists, validate hierarchy -> Return task
+
+2. Task Update Flow:
+    PUT /api/tasks/{id} -> TaskController.upateTask() -> taskService.upateTask() -> Validate permissions -> Update task ->
+    update subtask priorities if needed -> Return updated task.
+
+3. Task Status Change Flow:
+    put /api/tasks/{id}/status -> TaskStateController.updateTaskStatus() -> TaskStateService.updateTaskStatus() ->
+    validate state transition -> Update status -> Return success
+
+4. Task Search & Sort Flow:
+    GET /api/tasks/search -> TaskController.searchTasks() ->
+    TaskService.searchTask() -> Apply search criteria -> Apply sorting strategy -> Return results
+
+
+5. SubTask Management Flow:
+    POST /api/tasks/{id}/subtasks -> TaskController.addSubTask() -> TaskService.addSubtask() -> Validate Parent task 
+    -> Create subtask -> Return subtask.
+
+
+Step 4: Define Classes and Relationships
+
+Step 5: Implement core usecases
+
+Step 6: Oops and Desing Principles used
+
+Design Patterns
+1. State Pattern: task state transition 
+2. Observer Pattern: notify users
+3. Strategy Pattern: sortin strategy
+4. Repository Pattern
+5. Service Pattern
+6. Composite Pattern: for task/subtask hierarchy, task and sub-task are treated the same way
+7. RESTful API Design
+
+OOP prinicpels applied:
+
+SRP, Open/Closed, Encapsulation, Dependency Inversion, Polymorphism(different strategies can be swapped at runtime)
+
+
+Step 7: Handling Edge cases
+1. Task Deletion with subtasks: Cascade all subtasks recursively.
+2. Concurrent Task Updates: Use Optmistic lock with version field.
+3. Task Priority Conflicts: Auto-adjut parent task priority.
+4. State Transition Rules - Strict state machine with predefined valid transitions.
+
+Step 8: Class Diagrams and Relationships.
+
+Step 9: Future Enhancements 
+    Implement Spring board
