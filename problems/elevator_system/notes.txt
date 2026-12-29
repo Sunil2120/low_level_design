@@ -1,0 +1,140 @@
+Elevator System
+
+Step 1: Requirements
+
+1. Building should support multiple floors and multiple elevators.
+2. Each floor should have external panels with up/down buttons.
+3. Each elevator should have internal panel with floor selection, open, close buttons.
+4. System should dispatch elevators efficiently to minimize response time.
+5. Elevators should move based on dynamic strategies (FCFS, SCAN)
+6. People can enter/exit when elevator is stopped with doors open.
+7. System should support adding/removing elevators dynamically.
+8. System should maintain building constraints (top floor, bottom floor).
+
+Edge cases
+1. What happens when elevator reaches capacity? what is the max capacity?
+2. How to handle emergency situations?
+3. What if multiple elevators are equidistant from a request?
+4. How to handle elevator maintenance mode?
+
+Step 2: Identify Core Entities
+
+
+1. Buidling
+    id: String[PK]
+    name: String
+    minFloor: int
+    maxFloor: int
+    totalElevators: int
+
+2. Elevator
+    id: String[PK]
+    buildingId: String [FK to Building]
+    currentFloor: int
+    capacity: int
+    currentLoad: int
+    state: ElevatorStateHandler (holds current state)
+    direction: Direction (enum)
+
+3. ExternalRequest
+    id: String[PK]
+    direction: Direction (enum)
+    floorNumber: int
+    status: RequestStatus (enum) (REQUESTED, ASSIGNED, COMPLETED)
+    assignedElevatorId: String [FK] (nullable)
+    buildingId: String [FK]
+    timestamp: long
+
+4. InternalRequest
+    id: String[PK]
+    destinationFloor: int
+    elevatorId: String [FK]
+    status: RequestStatus (enum) (REQUESTED, COMPLETED)
+    timestamp: long
+
+5. Direction (enum)
+    UP, DOWN, IDLE
+
+6. RequestStatus (enum)
+    REQUESTED, ASSIGNED, COMPLETED
+
+7. ElevatorState (enum)
+    MOVING, STOPPED, DOORS_OPENING, DOORS_CLOSING, MAINTENANCE
+
+Step 3: Visualize Interaction Flows
+
+1. Elevator Operations Flow:
+    Create new elevator in building with given capacity
+    Move elevator to target floor when needed
+    Set elevator to maintenance mode when required
+    Admin starts elevator system
+    Admin stops elevator system
+
+2. Floor Panel Flow (External Request):
+    User presses up button on floor panel
+    User presses down button on floor panel
+
+3. Elevator Panel Flow (Internal Request):
+    User inside elevator selects destination floor
+
+Step 4: Define Classes and Relationships
+
+1. ElevatorSelectionStrategy (Strategy Interface)
+    Elevator selectElevator(ExternalRequest request, List<Elevator> elevators)
+
+2. NearestElevatorStrategy (Concrete Strategy)
+    Elevator selectElevator(ExternalRequest request, List<Elevator> elevators) //select closest elevator
+
+3. LoadBalancingStrategy (Concrete Strategy)
+    Elevator selectElevator(ExternalRequest request, List<Elevator> elevators) //select elevator with least load
+
+4. MovementStrategy (Strategy Interface)
+    List<Integer> calculatePath(Elevator elevator, List<InternalRequest> requests)
+
+5. ScanStrategy (Concrete Strategy)
+    List<Integer> calculatePath(Elevator elevator, List<InternalRequest> requests) //SCAN algorithm
+
+6. FCFSStrategy (Concrete Strategy)
+    List<Integer> calculatePath(Elevator elevator, List<InternalRequest> requests) //FCFS algorithm
+
+
+external request -> should assign an elevator -> elevator selection strategies 
+once elevator is assigned -> elevator should move to that floor -> create an internal request for that.
+
+State Pattern
+
+1. ElevatorStateHanlder (State Interface)
+    void openDoors(Elevator elevator)
+    void closeDoors(Elevator elevator)
+    void enterMaintenance(Elevator elevator)
+    void exitMaintenance(Elevator elevator)
+    boolean canAcceptInternalRequests(Elevator elevator)
+    boolean canAcceptExternalRequests(Elevator elevator)
+    String getStateName()
+
+2. MovingState
+3. StoppedState
+4. DoorsOpeningState
+5. DoorsClosingState
+6. MaintenanceState
+7. PreMaintenaceState
+
+
+Step 5: Core usecases and methods
+
+Step 6: Oops and Design Patterns used
+
+Design Patterns
+1.Strategy Pattern: for elevator selection and movement algorithms
+2.State Pattern: for elevator door and maintenance states.
+3.Repository Pattern
+4.Service Layer Pattern
+5.Scheduler Pattern: for periodic background processing using ScheduledExecutorService.
+
+Oops:
+SRP, open/closed, Encapsulation, polymorphism, DependencyInversion
+
+
+
+
+
