@@ -1,0 +1,239 @@
+Hotel Management/Booking System
+
+Step 1: Requirements
+
+1. The system should allow users to search and browse hotels/rooms by location (city/geo), date range, room-type(capacity, bed-type, amentities) and price range.
+2. The system should provide real-time availability check per night, per hotel and per room type.
+3. The system should support booking cancellations with policy (non-refundable, partial refund with cutoff)
+4. The system should handle payment worfklow with states (Pending -> Completed -> Refunded/Failed)
+5. The system should support dynamic daily/seasonal pricing where price can vary per day.
+6. The system should support multiple roles: Customer, Admin
+7. The system should provide user dashboard to view past and upcoming bookings.
+8. The system should allow users to reserve a room (single room per booking)
+9. The system should provide Admin panel to add/remove/update hotel/room/pricing/policies.
+10. The system should have a background scheduler to process expired HELD bookngs and restore inventory.
+
+Edges Cases:
+1. Cancellation policy on hotel or room?
+2. Overbooking allowed? If yes, how much?
+3. How to show price for multiple days if it includes a surge day?
+4. do we maintain check in and check out for the booking made?
+5. What if the user checks out before check out date?
+
+Step 2: Identify Core entities
+
+
+1. Hotel
+    id: String [PK]
+    name: String
+    address: String
+    city: String
+    country: String
+    latitude: double
+    longitude: double
+    rating: double
+    isActive: boolean
+    defaultOverbookPercent: int
+    cancellationPolicyId: String [FK]
+    createdAt: long
+
+2. RoomType
+    id: String [PK]
+    hotelId: String [FK]
+    name: String
+    capacity: int
+    bedType: String
+    basePrice: long(in minor units)
+    amenities: List<String>
+    totalRooms: int (physical rooms for this type)
+    isActive: boolean
+    createdAt: long
+
+
+3. Room
+    id: String[PK]
+    hotelId: String[FK]
+    roomTypeId: String[FK]
+    roomNumber: String
+    isActive: boolean
+    createdAt: long
+
+4. Booking
+    id: String[PK]
+    userId: String[FK]
+    hotelId: String [FK]
+    roomTypeId: String[FK]
+    checkInDateUtc: long
+    checkOutDateUtc: long
+    nightlyPrices: List<NightlyPrice>
+    totalAmountMinor: long
+    bookingStatus: BookingStatus(CREATED, HELD, CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED)
+    paymentStatus: TransactionStatus (PENDING, COMPELETED, REFUNDED, FAILED)
+    allocatedRoomId: String [FK](nullable, assign at check-in)
+    checkInTimeUtc: long
+    checkOutTimeUtc: long
+    holdExpiresAt: long (UTC)
+    createdAt: long
+
+
+5. Transaction
+    id: String[PK]
+    bookingId: String[FK]
+    amountMinor: long
+    currency: String
+    status: TransactionStatus(PENDING, COMPLETED, REFUNED, FAILED)
+    providedRef: String
+    createdAt: long
+    completedAt: long(nullable)
+    refunedAt: long(nullable)
+
+6. SeasonalPrice (Dynamic Daily Price)
+    id:String [PK]
+    hotelId: String [FK]
+    roomTypeId: String [FK]
+    dateUtc: long
+    priceMinor: long
+    createdAt: long
+
+7. CancellationPolicy
+    id: String[PK]
+    name: String (NON_REFUNDABLE, PARTIAL, FLEX)
+    refundPercent: int
+    cutOffHoursBeforeCheckIn: int
+    createdAt: long
+
+8. User
+    id: String[PK]
+    name: String
+    email:String
+    role: UserRole (CUSTOMER, ADMIN)
+    createdAt: long
+
+9. SearchFilter (DTO)
+
+10. RoomTypeAvailablity (DTO)
+    roomTypeId: String
+    roomTypeName: String
+    capacity: int
+    bedType: String
+    amentities: List<String>
+    available: boolean
+    totalPrice: long
+    averagePricePerNight: double
+    nightlyPrices: List<NightlyPrice>
+
+
+Step 3: Visualize Interaction Flows
+
+1. Hotel Search & Browse:
+    User enters filters -> System queries search index
+    Returns hotels/room types with total price and average per night
+
+2. Real-time availability:
+    User selects hotels + date range -> System queries all room types for hotels.
+    for each room type: checks availability (query CONFIRMED and HELD bookings, CREATED bookings don't count)
+    Calculates Pricing
+
+3. Booking (Two-Phase):
+    Phase 1 - Create Booking:
+        1. Validate request -> Precheck availability (query CONFIRMED + HELD bookings)
+        2. Fetch current prices from DB
+        3. Validate prices match expected -> Price the stay
+        4. Create booking (CREATED, PaymentStatus=PENDING) with locked prices.
+        5. NO Inventory reduction (CREATED booking don't count in availability)
+
+    Phase 2 - Initiate Payment:
+        User initiates payment -> TransactionService.initiateTransaction(bookingId)
+        Validate booking status is CREATED -> Update booking (CREATED -> HELD)
+        Reduce inventory
+        on payment success callback: confirm boooking (status = HELD -> CONFIRMED)
+        on payment failure/timeout callback: restore inventory (mark booking CANCELLED)
+
+4. Cancellation
+    User requests cancel -> validate booking can be cancelled (not CHECKED_IN/CHECKED_OUT)
+    Apply policy by time window -> Update booking status to CANCELLED.
+    Trigger refund if applicable
+    Inventory automatically restored
+
+5. Check-In:
+    Admin checks in guest -> Assign room
+    Update booking status to CHECKED_IN -> set checkInTimeUtc and allocatedRoomId
+
+6. Check-out:
+    Admin checks out guest -> Update booking status to CHECKED_OUT
+    set checkOutTimeUtc -> If early check-out, release inventory for remaining dates.
+
+7. Admin:
+    CRUD hotel/room/roomType -> Adjust inventory/overboooking perent -> Manage seasonal prices and policies.
+
+8. User Dashboard:
+    Fetch bookings partitioned into past vs upcoming with statuses and receipts.
+
+9. Background Scheduler:
+    Periodically (every 1-5 minutes) check for expired HELD bookings
+    MARK expired bookings as CANCELLED to restore inventory.
+
+Step 4: Define classes and Relationships.
+
+controller
+
+AdminController.java
+
+BookingController.java
+
+DashboardController.java
+
+SearchController.java
+
+TransactionController.java
+
+domain
+
+Availability.java
+
+Booking.java
+
+BookingStatus.java
+
+CancellationPolicy.java
+
+DateRange.java
+
+Hotel.java
+
+NightlyPrice.java
+
+RefundDecision.java
+
+Room.java
+
+RoomType.java
+
+RoomTypeAvailability.java
+
+SearchFilter.java
+
+SeasonalPrice.java
+
+Transaction.java
+
+TransactionStatus.java
+
+User.java
+
+UserRole.java
+
+Step 5: Implement core use cases and methods
+
+Step 6: OOps and Design Pattern
+
+Design Patterns
+1. State Pattern
+2. Service Layer Pattern
+3. Reposistory Pattern
+4. Controller Separation
+
+
+OOps
+SOLID, Encapsulation,
+Dependency Inversion: we have created interfaces for repositories, and service refer to interface not on implementation
