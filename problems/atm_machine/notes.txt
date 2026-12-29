@@ -1,0 +1,155 @@
+ATM Machine Design
+
+Step 1: Requirements
+
+1.Each user has one bank account at the bank.
+2.User should be able to insert card and perform transactions.
+3.ATM should authenticate user on the basis of the PIN entered.
+4.Once authenticated user should be able to perform transactions:
+    - view balance
+    - deposit cash
+    - withdraw cash
+5.User can perform only one transaction at any give time (per session)
+6.At the end of a transaction, success/failure messages should be displayed.
+7.Card should be returned when user exists.
+8.Admin should be able to refill cash, audit inventory, take ATM in/out of service and view logs.
+
+Edge cases:
+
+1.Wrong PIN attempts.
+2.Any withdraw limit?
+3.How to make sure that ATM maintains consistency of balance? (bank will make sure)
+4.Notes mismatch while depositing?
+5.Handle floating point errors?
+6.What happens in power failure? (transactions rollback based on state)
+
+
+Step 2: Identify Core entities
+
+1. ATM
+    id: String [PK]
+    location: String
+    isActive: boolean
+    currentState: ATMState
+    cashDrawer: CashDrawer
+    currentSession: Session
+
+2. Card
+    id: String [PK]
+    accountId: String [FK]
+    expiry: String (MM/YY)
+    isBlocked: boolean
+    pinRetriesLeft: int
+
+3. Account
+    id: String [PK]
+    holderName: String
+    balanceMinorUnits: long
+    dailyWithdrawalLimitMinor: long
+    dailyWithdrawalUsedMinor: long
+    isActive: bool
+
+4. Transaction
+    id: String [PK]
+    atmId : String [PK]
+    sessionId: String [PK]
+    accountId: String [PK]
+    type: TransactionType
+    amountMinorUnits: long
+    status: TransactionStatus
+    dispensedNotes: Map<Denomination, Integer>
+    depositedNotes: Map<Denomination, Integer>
+    createdAt: long
+    timeout: long
+
+5. CashDrawer
+    atmId: String [FK]
+    notesByDenomination: Map<Denomination, Integer>
+
+6. Denomination (Enum)
+    500,200,1000
+
+7. TransactionType (enum)
+    WITHDRAW, DEPOSIT, BALANCE
+
+8. TransactionStatus(enum)
+    PENDING, SUCCESS, FAILED
+
+9. Admin
+    id: String[FK]
+    name: String
+    pinHash: String
+    isActive: boolean
+
+10. Session
+    id: String [PK]
+    atmId: String [FK]
+    cardId: String [FK]
+    accountId: String [FK]
+    startTime: long
+    endTime: long
+    isActive: boolean
+    currentTransactionId: String [FK] (nullable)
+    transactionType: String
+    amount: long
+
+
+Step 3: Visualize Interaction Flow
+
+1. Card Operations
+    Insert Card
+    Eject Card
+    Authenticate Card
+
+2. Session Operations
+    start session
+    end session
+
+3. Transaction Operations
+    show balance
+    withdraw cash
+    deposit cash
+    acknowledge transaction
+
+4. ATM operations:
+    take offline
+    bring online
+    audit cash
+
+5. Admin Operations:
+    Login Admin
+    Refill Cash
+    Audit Cash
+
+6. State-Driven Flow:
+    Invalid operations throw exceptions
+    Controllers handle exceptions and return responses.
+
+
+
+Step 4: Define Classes and relationships
+
+Step 5: Core usecases and methods
+
+idle_state -> insert card -> card_inserted_state -> fetch details from card, authenticate details -> authenticated_state
+authenticated_state -> select transaction type, start session and set transaction type -> transaction_selected_state
+transaction_selected_state -> process transaction, strategy pattern -> transaction_completed_state
+transaction_completed_state -> stop session , eject card -> card_ejected_state
+card_ejected_state -> idle_state
+
+
+Step 6: Oops principles and Design Patterns
+
+1. State pattern - for managing ATM operational states.
+2. Repository Pattern - for data access abstraction.
+3. Service Layer Pattern - for business logic separation.
+4. Strategy Pattern - for different transaction processing strategies.
+5. Factory Pattern - for creating different transaction types.
+
+
+OOP Principles applied:
+SOLID, encapsulation, polymorphism (different transaction types handled uniformly)
+
+Step 7: Handling edge cases
+
+Step 8: Class Diagrams
