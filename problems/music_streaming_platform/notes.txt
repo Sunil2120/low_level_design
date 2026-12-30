@@ -1,0 +1,221 @@
+Music Streaming Platform (Spotify)
+
+Step 1: Requirements and Edge cases
+
+1. As a user, I can register and logIn as free or premium user.
+2. As a user, I can search for songs by tilte, artist name, album or genre.
+3. As a user, I can play songs, albumns and playlists uniformly(same playback interface).
+4. As a user, I can control playback: play, resume, and skip to next/previous track.
+5. As a user, I can create, update, and delete playlists and add/remove songs from playlists.
+6. As a user, I can start playing songs with minimal initial wait time.
+7. As a user, I can listen to songs offline after downloading them.
+8. As a premium user, I can download songs for offline playback with ad-free listening and unlimited skips.
+9. As a free user, I have limited skips and standard-quality audio with ads.
+10. As a user, I can receive song recommendataions based on my listening prefrences.
+
+
+Edge cases
+1. Device limit on premium users?
+2. Which streaming protocol to use?
+3. Quality selection? Adaptive or fixed according to network.
+4. Allow sharing of playists and other users to deleting it?
+5. What kind of formats are supported?
+6. No API for upgrade to premium tier?
+7. A song can only belong to one album/playlist?
+8. On different devices, do we sync?
+
+Step 2: Identify Core entities
+
+1. Song
+    id: int[PK]
+    songId: String
+    title: String
+    artistId: int (FK to Artist)
+    albumId: int(FK to Album, NULLABLE)
+    duration: long (in seconds)
+    genre: String
+    audioUrl: String (URL to aduio file on CDN/storage)
+    thumbnailUrl: String (URL to album art/thumbnail)
+    fileSize: long (in bytes)
+    quality: AudioQuality (Enum)
+    format: AudioFormat (Enum)
+    createdAt: LocalDateTime
+
+2. User
+    id: int[PK]
+    username: String [UNIQUE]
+    email: String [UNIQUE]
+    name: String
+    subscriptionTier: SubscriptionTier (Enum: FREE, PREMIUM)
+    createdAt: LocalDateTime
+
+
+3. Playlist
+    id: int[PK]
+    playlistId: String[UNIQUE]
+    name: String
+    userId: int [FK to user]
+    isPublic: boolean (false = private, true = public/shared)
+    songIds: List<String>
+    createdAt: LocalDateTime
+    updatedAt: LocalDateTime
+
+4. Album
+    id: int
+    albumId: String
+    title: String
+    artistId: String
+    thumbnailUrl: String
+    createdAt: long
+
+5. Artist
+    id: int
+    artistId: String
+    name: String
+    thumbnailUrl: String
+    createdAt: long
+
+6. PlaybackSession (Core Entity)
+    id: int
+    sessionId: String
+    userId: int
+    deviceId: String
+    currentSongId: String
+    currentPosition: long
+    source: PlaybackSource (SONG, ALBUM, PLAYLIST)
+    sourceId: String
+    queue: vector<string>
+    shuffleMode: boolean
+    repeatMode: RepeatMode (OFF, ONE, ALL)
+    status: PlaybackStatus (PLAYING, PAUSED, STOPPED)
+    lastUpdatedAt: long
+
+7. Download
+    id: int
+    downloadId: String
+    userId: int
+    songId: String
+    deviceId: String
+    status: DownloadStatus (PENDING, IN_PROGRESS, COMPLETED, FAILED)
+    localFilePath: String
+    downloadedAt: long
+    createdAt: long
+
+8. ListeningHistory
+    id: int
+    userId: int
+    songId: String
+    playedAt: long
+    playDuration: long
+    completed: boolean
+
+9. Enums
+    SubscriptionTier: FREE, PREMIUM
+    AudioQuality: STANDARD, HIGH, PREMIUM
+    AudioFormat: MP3, AAC, WAV
+    PlaybackSource: SONG, ALBUM, PLAYLIST
+    RepeatMode: OFF, ONE, ALL
+    PlaybackStatus: PLAYING, PAUSED, STOPPED
+    DownloadStatus: PENDING, IN_PROGRESS, COMPLETED, FAILED
+
+
+Step 3: Visualize Interaction Flows
+
+1. Search songs
+2. Play song/album/playlist
+3. Stream Audio (chunk based)
+4. Control Playback: pause, resume, skip-next
+5. Download song
+6. Toggle Shuffle/Repeat
+7. Get Playback state
+8. Get recommendataions
+9. Update Playback position (Periodic)
+10. Create Playlist
+11. Update Playlist
+
+
+Lock is required since we are using multiple devices
+
+Streaming Protocols
+
+Audio Streaming requires delivering audio data to clients in a way that enables playback to start quickly
+while the file is still being downloaded.
+
+1. HTTP Range Requests (Byte range requests)
+2. HLS (HTTP Live Streaming)
+3. DASH (Dynamic Adaptive Streaming over HTTP)
+
+
+HTTP Range Requests (Byte range requests)
+
+Description:
+    Standard HTTP feature that allows client to request specific byte ranges of a file.
+    Server responds with HTTP 206 Partial Content status
+    Client can request multiple ranges in parallel for faster buffering.
+
+Example Flow:
+1. Client requests: GET /api/stream/song123?start=0&end=104875
+    Header: Range : bytes=0-104875
+2. Server responds: HTTP 206 Partial Content
+    Header: Content-Range: bytes 0-104875/53945783489
+    Body: First 1MB chunk of audio file
+3. Client starts playing while requesting next chunk : Range 104876-2094789
+4. Process continues until entire file is streamed
+
+Benefits:
+    Simple to implement (standart HTTP)
+    Works with any web server/CDN
+    No special client libraries needed
+    Supports seeking (jump to any position)
+    Efficient for on-demand streaming
+
+Limitations:
+    Client must manage chunk requests and buffering
+    No automatic quality adaption
+    Requires file to be available as single file
+
+
+HLS (HTTP Live Streaming)
+
+Descritpion:
+    Apple's protocol that breaks audio into small segments (typically 10 seconds) - server
+    Creates a playlist file listing all segments
+    Client downloads segmetns sequentially and plays them
+
+Example Flow:
+    1. Client requests: GET /api/stream/song123.m3u8
+    2. Server returns playlist file:
+        segment1.ts
+        segment2.ts
+    3. Client downloads segments sequentially: segment1.ts, segment2.ts etc.
+    4. Client plays segments as they arrive
+
+Benefits:
+    Automatic quality adaptation
+    Built-in error recovery
+    Works well for live and on-demand Content
+    Standardized protocol
+
+Limitations:
+    More complex to implement
+    Requires segmenting files in advance
+    Slight overhead from playlist files
+
+
+Step 4: Define Classes and Relationships
+
+Step 5: Implement core usecases and methods
+
+Step 6: Oops and Design Patterns
+
+Design Patterns
+1. Repository Pattern
+2. Service Layer Pattern
+3. Strategy Pattern
+
+Oops Principle:
+SRP, Open/Closed, Encapsulation, Dependency Inversion and Idempotency - Playback control operations can be safely retried
+
+
+Step 7: Handling Edge cases
+Step 8: Class Diagrams
