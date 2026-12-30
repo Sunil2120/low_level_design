@@ -1,0 +1,158 @@
+Ride Booking App
+
+
+Step 1: Requirements and Edge cases
+
+1. As a rider, I can register and log in.
+2. As a driver, I can register/onboard, go online/offline.
+3. As a rider, I can set pickup and destination via map/search.
+4. As a rider, I can see an upfront fare estimate with ETA before requesting.
+5. As a rider, I can request a ride based on the fare estimate.
+6. As a rider, I can cancel a ride before pickup(subject to cancellation policy).
+7. The system asynchronously matches me to the nearest available driver within a bounded search radius.
+8. The system ensures no driver is double-assigned to multiple active rides.
+9. As a driver, I can accept or decline a ride request within a timeout window.
+10. As a driver, I can navigate to pickup location and then to drop-off location.
+11. As a driver, I can start and complete a trip.
+12. As a rider, I can track the driver's location and trip progress in real time vis GPS.
+13. The driver app sends location updates every N seconds to the system.
+14. Payment is processed on trip completion using supported methods (card/wallet/cash).
+15. As a rider, I receive a receipt after payment.
+16. Cancellation fees are applied as per policy rules.
+
+Edge cases
+1. Driver matching policy: nearest by distance, fastest ETA?
+2. Pricing model: how to calculate fare (base + distance + time)? Surge pricing needed?
+3. Payment? Pre-authorizzation or post-charge?
+4. Single pricing or price can change later after ride completion?
+5. How does Cancellation policy work on post payment trips?
+
+
+Step 2: Identify Core Enties
+
+1. Rider
+    id: int [PK]
+    email: String
+    username: String
+    phoneNumber: String
+    name: String
+    createdAt: timestamp
+
+2. Driver
+    id: int[PK]
+    email: String
+    username: String
+    phoneNumber: String
+    name: String
+    licenseNumber: String
+    vehicleNumaber: String
+    vehicleType: String
+    isOnline: boolean
+    currentLocation: Location
+    lastLocationUpdate: Location
+    createdAt: LocalDateTime
+    driverStatus: DriveStatus (enum)
+
+
+3. Ride
+    id: int[PK]
+    riderId: int [FK to Rider]
+    driverId: int [FK to Driver]
+    pickupLocation: Location
+    dropOffLocation: Location
+    estimatedFare: long
+    status: RideStatus (enum)
+    estimatedDistance: double
+    actualDistance: double
+    estimatedDuration: long
+    actualDuration: long
+    requestedAt: LocalDateTime
+    assignedAt: LocalDateTime
+    acceptedAt: LocalDateTime
+    completedAt: LocalDateTime
+    cancelledAt: LocalDateTime
+    cancellationReason: String
+    paymentType: PaymentType (enum)
+    paymentId: String
+    paymentStatus : PaymentStatus (enum)
+
+4. Location:
+    latitude: double
+    longitude: double
+    address: String
+    timestamp: LocalDateTime
+
+5. RideStatus (Enum)
+    REQUESTED, ACCEPTED, IN_PROGRESS, COMPLETED, CANCELLED
+
+6. PaymentStatus (Enum)
+    PENDING, COMPLETED, FAILED, REFUNDED
+
+7. PaymentType (Enum)
+    POST_PAYMENT, PRE_PAYMENT
+
+8. DriveStatus (Enum)
+    ONLINE, OFFLINE, ON_RIDE
+
+
+Step 3: Visualize Interaction Flows
+
+1. Fare estimate
+2. Request Ride
+3. Driver Accept/Decline
+4. Driver Location Updates
+5. Ride status Updates
+6. Driver go online/offline
+7. Start trip
+8. Complete trip
+9. Cancel Ride
+10. Payment callback
+11. Matching strategy
+
+
+Step 4: Define classes and relationships
+
+Ride state pattern:
+
+RideState(interface)
+    void accept(Ride ride, int driverId)
+    void complete(Ride ride, int driverId)
+    void cancel(Ride ride, int userId, String reason)
+    void start(Ride ride, int driverId)
+
+RequestedState (Concrete)
+AcceptedState (Concrete)
+InProgressState (Concrete)
+CompletedState (Concrete)
+CancelledState (Concrete)
+
+Driver Matching Strategy:
+
+DriverMatchingStrategy (Strategy Interface)
+    List<Driver> findMatchingDriver(Location pickup, List<Driver> candiates, int maxResults)
+NearestDriverStrategy (Concrete)
+FastestETAStrategy (Concrete)
+
+MatchingService (Context)
+    - DriverMatchingStrategy driverMatchingStrategy
+    + Optional<Driver> matchDriver(Ride ride)
+
+
+PricingStrategy
+    calculatePrice(Ride ride)
+
+BasePriceStrategy (CONCRETE)
+SurgePriceStrategy (CONCRETE)
+
+Step 5: Implement core uses and methods
+
+Step 6: Design Patterns and OOps
+
+
+Oops: SRP, open/closed, encapsulation, Dependency Inversion, Idempotency
+Design Patterns
+State Pattern, Strategy Pattern, Repository Pattern,Service Layer Pattern, Observer Pattern.
+
+
+
+
