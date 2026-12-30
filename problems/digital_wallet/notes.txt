@@ -1,0 +1,239 @@
+Digital Wallet
+
+Step 1: Requirements and Edge cases
+
+1. The system should allow users to create wallets with unique account numbers.
+2. The system should enable transfer of funds between wallets using currency.
+3. The system should allow users to add money to their wallets through payment gateway integration.
+4. The system should enforce minimum balance constraint - account balance cannot drop below 0.00.
+5. The system should enforce minimum transfer amount constraint - smallest transferrable amount is 0.01.
+6. Users should be able to view account statements showing all transactions for their wallet.
+7. The system should maintain a complete audit trail of all transactions.
+8. The system should handle concurrent transactions and ensure data consistency.
+9. Send notifications to email.
+10. Admin can suspend, reopen and close wallets.
+
+
+Edge cases
+
+1. How to handle concurrent transactions on the same wallet?
+2. Which locking mechanism to use?
+3. OTP Confirmation on transactions?
+4. Creating accounts has any authentication?
+5. Maintain transaction limits?
+6. Withdraw options to external source?
+
+Step 2: Identify Core Entities
+
+1. Wallet
+    id: int[PK]
+    accountNumber: String [UNIQUE]
+    balance: long (stored in integer: actual amount*100)
+    createdAt: LocalDateTime
+    updatedAt: LocalDateTime
+    userId: int [FK to User](one to one mapping)
+    status: WalletStatus
+
+2. User
+    id: int [PK]
+    username: String
+    email: String
+    name: String
+    one to one mapping with Wallet, one user has one wallet, accessed via Wallet.userId
+
+3. Transaction
+    id: int [PK]
+    fromWalletId: int [FK to wallet] (nullable: for deposit)
+    ToWalletId: int [FK to wallet] (nullable for Withdraw)
+    amount: long
+    transactionType: TransactionType (enum)
+    transactionStatus: TransactionStatus (enum)
+    timestamp: LocalDateTime
+    description: String
+    paymentGatewayId: String [NULLABLE] (Payment gateway transaction Id for deposit)
+    paymentMethod: String [Nullable] (Credit card, debit card , upi etc)
+
+4. TransactionStatus (enum)
+    PENDING, COMPLETED, FAILED, CANCELLED
+
+5. WalletStatus (enum)
+    ACTIVE, SUSPENDED, CLOSED
+
+6. TransactionType (enum)
+    WITHDRAW, DEPOSIT, TRANSFER
+
+Response DTOs
+
+7. AccountStatement
+    walletId: int
+    walletAccountNumber: String
+    transactions: List<Transaction>
+    startDate: LocalDateTime
+    endDate: LocalDateTime
+    currentBalance: long
+
+RequestDTOs
+
+8. TransactionRequest:
+    fromAccountNumber: String
+    toAccountNumber: String
+    amount: long
+    description: String
+
+9. AddMoneyRequest:
+    accountNumber: String
+    amount: long
+    paymentMethod: String
+    paymentGateway: String
+    paymentDetails: String
+
+
+Step 3: Visualize Interaction Flows
+
+1. Wallet Creation:
+    POST /api/wallets -> WalletController.createWallet(userId) -> Validate one-wallet-per-user ->
+    Create Wallet (status=ACTIVE, balance=0) -> Return Wallet
+
+2. Add Money (Deposit) - Two Phase
+    Phase 1 - Initiate Deposit:
+    POST /api/wallets/{accountNumber}/deposit -> TransactionController.initiateDeposit(request) ->
+    create Transaction(PENDING, type=DEPOSIT) -> PaymentGatewayRouter.selectProvider(request.PaymentGateway, amount, currency)
+    -> provider.initiatePayment() -> Return providerRef to client
+
+    Phase 2 - Payment Callback:
+    POST /api.payments/callback - handle payment callback - handle deposit callback -> verify signature
+    ON SUCCESS: credit wallet, mark transaction COMPLETED -> Notify user
+    ON FAILURE/TIMEOUT: mark transaction FAILED -> No balance changes
+
+3. Transfer Funds:
+    POST /api/transactions/transfer: transfer(request) -> Acquire locks on both wallets -> validate wallet active
+    amount >= min +  sufficient balance -> Debit source -> credit transaction(COMPLETED, type=transfer) -> Notify user
+
+4. Withdraw:
+    POST /api/wallets/{accountNumber}/withdraw -> withdraw(accountNumber, amount) -> Validates limits ->
+    create transaction(PENDING, type=WITHDRAW) -> External payout integration -> On success: debit wallet and mark COMPLETED; else FAILED
+
+5. Account Statement:
+    GET /statement?start&end -> WalletController.getStatement(accountNumber, start, end) -> Build Account statement -> Return
+
+6. Notification:
+    sendNotification('email', message)
+
+Step 4: Define classes and relationships
+
+
+Types of locking:
+
+Pessimistic locking: Assumes conflicts are likely and locks resources before modifying them.
+Optimistic locking: Assumes conflicts are rare and checks for conflicts at commit time.
+
+
+1. Database transaction with row-level locking (Pessimistic locking) - database
+2. Optimistic locking with version field. - database
+3. Distributed locking (Pessimitic in nature) - application
+
+Database transaction with row level locking
+
+Description:
+    Use database transaction with high isolation level(SERIALIZABLE or REPEATABLE_READ)
+    Acquire exclusive locks on wallet rows using SELECT FOR UPDATE
+    Locks are held until transaction commits/rolls back
+
+Example Flow:
+1. BEGIN TRANSACTION
+2. SELECT balance FROM wallet WHERE id =1 FOR UPDATE (locks row)
+3. SELECT balance FROM wallet WHERE id = 2 FOR UPDATE (locks row)
+4. Validate: wallet.balance >= amount
+5. UPDATE wallet SET balance = balance - amount where id = 1
+6. UPDATE wallet SET balance = balance + amount where id = 2
+7. INSERT INTO transactions
+8. COMMIT TRANSACTION
+
+Benefits:
+1. Database ensures atomicity (all or nothing)
+2. Prevents concurrent modifications
+3. Works with any SQL database.
+4. Language-independent
+
+Limits:
+1. Locks held for entire transaction duration.
+2. Can cause deadlocks if locks are acquired in different order
+3. May reduce throughput under high concurrency.
+
+Optimistic locking with version field
+
+Description:
+    Add version/timestamp field to wallet entity
+    Read wallet with current version
+    Before update, verify version hasn't changed
+    if version changed, transaction fails (retry or reject)
+
+Example Flow:
+1. READ wallet(id=1, balance=100, version=5)
+2. Validate: balance >= amount
+3. UPDATE wallet SET balance = balance - amount, version = version +1 WHERE id =1 AND version = 5 (update if version is not changed)
+4. If update affects 0 rows -> Version changed -> Retry or fail
+5. If update affects 1 rows -> Success -> continue with toWallet update
+
+
+Benfits:
+1. No long-held locks
+2. Better for high-read scenairos
+3. Works with any database and Language
+4. Retry mechanism handles conflicts.
+
+Limitations:
+1. Requires retry logic
+2. Can fail multiple times before success
+3. More complex error handling
+
+Distributed Locking
+
+Description:
+    Use distributed lock manager (Redis, Memcached, etc..)
+    Acquire lock on wallet Id before transaction
+    Release lock after transaction completes
+    Set lock expiration to prevent deadlocks
+
+Example Flow:
+1. ACQUIRE LOCK("wallet_1", timeout=5 seconds)
+    - If lock acquired -> Proceed
+    - If lock exists -> Wait(block) until lock is released or timeout expires
+    - If timeout expires -> Return error
+
+2. READ wallet balance
+3. Validate: balance >= amount
+4. UPDATE wallet balances
+5. CREATE transaction record
+6. RELEASE LOCK("wallet_1")
+
+
+Benefits:
+1. Works across multiple application servers (distributed systems)
+2. Language and database independent
+3. Prevents concurrent access at application level
+4. Lock expiration prevents deadlocks.
+5. Can handle high concurrency with proper lock management
+
+Limitations:
+1. Requires external lock service
+2. Network latency for lock operations
+3. Need to handle lock expiration and renewal
+
+Step 5: Implement core usecases and methods
+
+Step 6: Oops and Design Patterns
+
+Desing Patterns
+1. Strategy Pattern
+2. Repository Pattern
+3. Service Layer Pattern
+4. Factory Desing Pattern
+
+
+Oops:
+SRP, Open/closed, Encapsulation, Dependency Inversion, Idempotency
+Idempotency means performing the same operation multiple times produces the same result as performing it once.
+
+Step 7 : Handling edge cases
+Step 8: Class Diagrams
